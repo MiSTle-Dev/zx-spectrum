@@ -146,8 +146,26 @@ reg [7:0] kbd_data_autoloader;
 wire [7:0] kbd_data_hid;
 assign kbd_data = kbd_autoloader_active?kbd_data_autoloader:kbd_data_hid;      
 
-
+// keep track of lock keys and mirror their state on leds
+reg [2:0] kbd_lock_state;
+always @(posedge clk) begin
+   reg kbd_toggleD;
+   if(reset)
+     kbd_lock_state <= 3'b100;
+   else begin   
+      kbd_toggleD <= kbd_toggle;
+      if(kbd_toggle != kbd_toggleD) begin
+	 if(kbd_data == 8'h53) kbd_lock_state[0] <= !kbd_lock_state[0];  // num
+	 if(kbd_data == 8'h39) kbd_lock_state[1] <= !kbd_lock_state[1];  // caps
+	 if(kbd_data == 8'h47) kbd_lock_state[2] <= !kbd_lock_state[2];  // scroll
+      end
+   end
+end
    
+wire [7:0] int_ack;   
+wire hid_int;
+wire hid_iack = int_ack[1];
+
 hid hid (
   .clk(clk),
   .reset(reset),
@@ -157,6 +175,10 @@ hid hid (
   .data_in(mcu_data_out),
   .data_out(hid_data_out),
 
+  .kbd_leds(kbd_lock_state),
+  .irq(hid_int),
+  .iack(hid_iack),
+	 
   .joystick(joystick),
 
   .kbd_toggle(kbd_toggle_hid),
@@ -164,7 +186,6 @@ hid hid (
 );
 
 wire sdc_int;   
-wire [7:0] int_ack;   
 wire sdc_iack = int_ack[3];
 
 // Tape autoload will magically press J, Ctrl-P, Ctrl-P, Enter on type insert
@@ -195,7 +216,7 @@ sysctrl sysctrl (
   .system_tape_autoload(osd_tape_autoload),
   
   .int_out_n(mcu_intn),
-  .int_in({ 4'b0000, sdc_int, 3'b000 }),
+  .int_in({ 4'b0000, sdc_int, 1'b0, hid_int, 1'b0 }),
   .int_ack( int_ack ),
   
   .buttons( buttons ),
