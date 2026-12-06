@@ -67,9 +67,7 @@ assign key_data = (!addr[8]  ? keys[0] : 5'b11111)
                  &(!addr[14] ? keys[6] : 5'b11111)
                  &(!addr[15] ? keys[7] : 5'b11111);
 
-`ifdef DISABLED
 wire shift = mod[0];
-`endif
    
 reg old_reset = 0;
 reg old_toggle = 0;
@@ -90,24 +88,24 @@ always @(posedge clk_sys) begin
 	end
 
 	if(kbd_toggle != old_toggle) begin
-`ifdef DISABLED
+
 		case(code)
-			7'h59: mod[0]<= ~release_btn; // right shift
-			7'h11: mod[1]<= ~release_btn; // alt
-			7'h14: mod[2]<= ~release_btn; // ctrl
-			7'h05: Fn[1] <= ~release_btn; // F1
-			7'h06: Fn[2] <= ~release_btn; // F2
-			7'h04: Fn[3] <= ~release_btn; // F3
-			7'h0C: Fn[4] <= ~release_btn; // F4
-			7'h03: Fn[5] <= ~release_btn; // F5
-			7'h0B: Fn[6] <= ~release_btn; // F6
-			7'h83: Fn[7] <= ~release_btn; // F7
-			7'h0A: Fn[8] <= ~release_btn; // F8
-			7'h01: Fn[9] <= ~release_btn; // F9
-			7'h09: Fn[10]<= ~release_btn; // F10
-			7'h78: Fn[11]<= ~release_btn; // F11
+			7'h69: mod[0]<= ~release_btn; // left shift
+			7'h6d: mod[0]<= ~release_btn; // right shift
+			7'h6a: mod[1]<= ~release_btn; // alt
+			7'h68: mod[2]<= ~release_btn; // ctrl
+			7'h3a: Fn[1] <= ~release_btn; // F1
+			7'h3b: Fn[2] <= ~release_btn; // F2
+			7'h3c: Fn[3] <= ~release_btn; // F3
+			7'h3d: Fn[4] <= ~release_btn; // F4
+			7'h3e: Fn[5] <= ~release_btn; // F5
+			7'h3f: Fn[6] <= ~release_btn; // F6
+			7'h40: Fn[7] <= ~release_btn; // F7
+			7'h41: Fn[8] <= ~release_btn; // F8
+			7'h42: Fn[9] <= ~release_btn; // F9
+			7'h43: Fn[10]<= ~release_btn; // F10
+			7'h44: Fn[11]<= ~release_btn; // F11
 		endcase
-`endif
 	   
 		case(code)
 			7'h69 : keys[0][0] <= release_btn; // Left shift (CAPS SHIFT)
@@ -158,98 +156,110 @@ always @(posedge clk_sys) begin
 			7'h10 : keys[7][2] <= release_btn; // M
 			7'h11 : keys[7][3] <= release_btn; // N
 			7'h05 : keys[7][4] <= release_btn; // B
-`ifdef DISABLED
+
 			// Cursor keys - these are actually extended (E0 xx), but
 			// the scancodes for the numeric keypad cursor keys are
 			// are the same but without the extension, so we'll accept
 			// the codes whether they are extended or not
-			7'h6B : begin // Left (CAPS 5)
+			7'h50 : begin // Left (CAPS 5)
 					keys[0][0] <= release_btn;
 					keys[3][4] <= release_btn;
 				end
-			7'h72 : begin // Down (CAPS 6)
+			7'h51 : begin // Down (CAPS 6)
 					keys[0][0] <= release_btn;
 					keys[4][4] <= release_btn;
 				end
-			7'h75 : begin // Up (CAPS 7)
+			7'h52 : begin // Up (CAPS 7)
 					keys[0][0] <= release_btn;
 					keys[4][3] <= release_btn;
 				end
-			7'h74 : begin // Right (CAPS 8)
+			7'h4f : begin // Right (CAPS 8)
 					keys[0][0] <= release_btn;
 					keys[4][2] <= release_btn;
 				end
 
 			// Other special keys sent to the ULA as key combinations
-			7'h66 : begin // Backspace (CAPS 0)
+			7'h2a : begin // Backspace (CAPS 0)
 					keys[0][0] <= release_btn;
 					keys[4][0] <= release_btn;
 				end
-			7'h58 : begin // Caps lock (CAPS 2)
+			7'h39 : begin // Caps lock (CAPS 2)
 					keys[0][0] <= release_btn;
 					keys[3][1] <= release_btn;
 				end
-			7'h76 : begin // Escape (CAPS SPACE)
+			7'h29 : begin // Escape (CAPS SPACE)
 					keys[0][0] <= release_btn;
 					keys[7][0] <= release_btn;
 				end
-			7'h49 : begin // . <
-					keys[7][1] <= release_btn;
-					keys[2][4] <= release_btn | ~shift;
-					keys[7][2] <= release_btn |  shift;
+
+		        // if used to distinguish different keys, shift itself is released
+		        // and re-asserted afterwards if it was previously pressed
+			7'h37 : begin // . <
+					keys[7][1] <=  release_btn;
+					keys[0][0] <= ~release_btn | ~shift;
+					keys[2][4] <=  release_btn | ~shift;
+					keys[7][2] <=  release_btn |  shift;
 				end
-			7'h41 : begin // , >
-					keys[7][1] <= release_btn;
-					keys[2][3] <= release_btn | ~shift;
-					keys[7][3] <= release_btn |  shift;
+			7'h36 : begin // , >
+					keys[7][1] <=  release_btn;
+					keys[0][0] <= ~release_btn | ~shift;
+					keys[2][3] <=  release_btn | ~shift;
+					keys[7][3] <=  release_btn |  shift;
 				end
-			7'h4A : begin // / ?
-					keys[7][1] <= release_btn;
-					keys[0][3] <= release_btn | ~shift;
-					keys[0][4] <= release_btn |  shift;
+			7'h38 : begin // / ?
+					keys[7][1] <=  release_btn;
+					keys[0][0] <= ~release_btn | ~shift;
+					keys[0][3] <=  release_btn | ~shift;
+					keys[0][4] <=  release_btn |  shift;
 				end
-			7'h4C : begin // ; :
-					keys[7][1] <= release_btn;
-					keys[0][1] <= release_btn | ~shift;
-					keys[5][1] <= release_btn |  shift;
+			7'h33 : begin // ; :
+					keys[7][1] <=  release_btn;
+					keys[0][0] <= ~release_btn | ~shift;
+					keys[0][1] <=  release_btn | ~shift;
+					keys[5][1] <=  release_btn |  shift;
 				end
-			7'h52 : begin // " '
-					keys[7][1] <= release_btn;
-					keys[4][3] <= release_btn | ~shift;
-					keys[5][0] <= release_btn |  shift;
+			7'h34 : begin // " '
+					keys[7][1] <=  release_btn;
+					keys[0][0] <= ~release_btn | ~shift;
+					keys[4][3] <=  release_btn |  shift;
+					keys[5][0] <=  release_btn | ~shift;
 				end
-			7'h54 : begin // (
-					keys[7][1] <= release_btn;
-					keys[4][2] <= release_btn;
+			7'h2f : begin // (
+					keys[7][1] <=  release_btn;
+					keys[4][2] <=  release_btn;
 				end
-			7'h5B : begin // )
-					keys[7][1] <= release_btn;
-					keys[4][1] <= release_btn;
+			7'h30 : begin // )
+					keys[7][1] <=  release_btn;
+					keys[4][1] <=  release_btn;
 				end
-			7'h4E : begin // - _
-					keys[7][1] <= release_btn;
-					keys[4][0] <= release_btn | ~shift;
-					keys[6][3] <= release_btn |  shift;
+			7'h2d : begin // - _
+					keys[7][1] <=  release_btn;
+					keys[0][0] <= ~release_btn | ~shift;
+					keys[4][0] <=  release_btn | ~shift;
+					keys[6][3] <=  release_btn |  shift;
 				end
-			7'h55 : begin // = +
-					keys[7][1] <= release_btn;
-					keys[6][2] <= release_btn | ~shift;
-					keys[6][1] <= release_btn |  shift;
+			7'h2e : begin // = +
+					keys[7][1] <=  release_btn;
+					keys[0][0] <= ~release_btn | ~shift;
+					keys[6][2] <=  release_btn | ~shift;
+					keys[6][1] <=  release_btn |  shift;
 				end
-			7'h0E : begin // '
-					keys[7][1] <= release_btn;
-					keys[4][3] <= release_btn;
+			7'h35 : begin // '
+					keys[7][1] <=  release_btn;
+					keys[4][3] <=  release_btn;
 				end
-			7'h5D : begin // *
-					keys[7][1] <= release_btn;
-					keys[7][4] <= release_btn;
+			7'h31 : begin // *
+					keys[7][1] <=  release_btn;
+					keys[7][4] <=  release_btn;
 				end
-`endif
 			default: ;
 		endcase
 	end
 end
 
+`ifdef DISABLED
+// this is implemented in the companion part as part of the tape loader
+   
 reg [8:0] auto[46] = '{
 	255,
 
@@ -273,7 +283,6 @@ reg [8:0] auto[46] = '{
 	255
 };
 
-`ifdef DISABLED
 // ps2_key[10]  toggle: event
 // ps2_key[9]   1:press, 0:release
 // ps2_key[8:0] keycode
